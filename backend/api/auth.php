@@ -204,8 +204,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 // DELETE request - Logout (client side token remove karega)
+// DELETE request - Logout (client side token remove karega)
 if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
-    sendJsonResponse(['success' => true, 'message' => 'Logged out successfully']);
+    $headers = getallheaders();
+    $authHeader = $headers['Authorization'] ?? '';
+    
+    // ✅ TOKEN VERIFY KARO (Optional - for logging)
+    if (preg_match('/Bearer\s+(.*)$/i', $authHeader, $matches)) {
+        $token = $matches[1];
+        $tokenData = verifyAuthToken($token);
+        
+        if ($tokenData) {
+            error_log("✅ User logout: User ID " . $tokenData['user_id']);
+            
+            // ✅ Optional: Token ko database se invalidate karo (agar use kar rahe ho)
+            // invalidateToken($token);
+        }
+    }
+    
+    // ✅ Session clear karo (agar koi session hai toh)
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    $_SESSION = array();
+    session_destroy();
+    
+    sendJsonResponse([
+        'success' => true, 
+        'message' => 'Logged out successfully',
+        'logout_time' => date('Y-m-d H:i:s')
+    ]);
 }
 
 // ✅ Helper function - Token se user authenticate karo
